@@ -139,6 +139,56 @@
     o.querySelector("#kbEmpty").addEventListener("click",function(){startEmpty().then(function(){o.parentNode.removeChild(o)})})}
   ready.then(function(){if(needsImport){if(document.body)showSetup();else document.addEventListener("DOMContentLoaded",showSetup)}});
 
+  /* ---- Back up and restore ---- */
+  function blobToB64(b){return new Promise(function(res){var r=new FileReader();
+    r.onload=function(){var s=String(r.result),i=s.indexOf(",");res(i>=0?s.slice(i+1):"")};r.onerror=function(){res("")};r.readAsDataURL(b)})}
+  function fetchB64(url){return fetch(url).then(function(r){return r.ok?r.blob():null}).then(function(b){return b?blobToB64(b):""})["catch"](function(){return ""})}
+  function buildBackup(msg){
+    var cols={};Object.keys(mem).forEach(function(k){if(k!=="weather"&&k!=="feed")cols[k]=clone(mem[k])});
+    var ids=Object.keys(urls),photos={},i=0;
+    function next(){if(i>=ids.length)return Promise.resolve();var id=ids[i++];msg("Packing photo "+i+" of "+ids.length+"…");
+      return fetchB64(urls[id]).then(function(b){if(b)photos[id]=b}).then(next)}
+    return next().then(function(){
+      var d=new Date(),stamp=d.getFullYear()+"-"+(d.getMonth()<9?"0":"")+(d.getMonth()+1)+"-"+(d.getDate()<10?"0":"")+d.getDate();
+      var name="kitchen-board-data-"+stamp+".json",text=JSON.stringify({version:1,savedAt:d.toISOString(),collections:cols,photos:photos});
+      return {name:name,blob:new Blob([text],{type:"application/json"})}})}
+  function saveFile(f,msg){
+    var file=null;try{file=new File([f.blob],f.name,{type:"application/json"})}catch(e){}
+    if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){
+      return navigator.share({files:[file],title:f.name}).then(function(){msg("Saved. Keep it in Files somewhere safe.")},function(e){
+        msg(e&&e.name==="AbortError"?"Not saved. Tap Save backup file to try again.":"Couldn't open the share sheet. Try again.")})}
+    var a=document.createElement("a");a.href=URL.createObjectURL(f.blob);a.download=f.name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.parentNode.removeChild(a)},60000);msg("Downloaded "+f.name+". Check Files → Downloads.");return Promise.resolve()}
+  function showBackupPanel(){
+    var o=document.createElement("div"),pending=null;
+    o.setAttribute("style","position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;background:rgba(0,0,0,.6);color:#F3F5F8;display:flex;align-items:center;justify-content:center;padding:24px;font:17px -apple-system,BlinkMacSystemFont,sans-serif");
+    var btn="border-radius:12px;padding:14px 20px;font:inherit;font-weight:600;border:0;";
+    o.innerHTML='<div style="max-width:520px;width:100%;background:#171C24;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:26px">'+
+      '<div style="font-size:24px;font-weight:700;margin-bottom:6px">Back up the board</div>'+
+      '<p style="color:#8D97A5;margin:0 0 18px;line-height:1.45">Saves your events, lists, recipes, orders and photos to one file. Keep it in Files. If the iPad is ever reset, load it with Load data file.</p>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+      '<button id="kbBk" type="button" style="'+btn+'background:#64AEFF;color:#08111C">Make backup</button>'+
+      '<label style="position:relative;display:inline-block;'+btn+'background:rgba(255,255,255,.06);color:#F3F5F8;border:1px solid rgba(255,255,255,.12);cursor:pointer">Restore from file'+
+      '<input id="kbRs" type="file" accept=".json,application/json" style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0"></label>'+
+      '<button id="kbX" type="button" style="'+btn+'background:transparent;color:#8D97A5">Close</button></div>'+
+      '<p id="kbBm" style="margin:16px 0 0;color:#F6B957;min-height:1.4em"></p></div>';
+    document.body.appendChild(o);
+    var m=o.querySelector("#kbBm"),bk=o.querySelector("#kbBk");function msg(t){m.textContent=t}
+    bk.addEventListener("click",function(){
+      if(pending){saveFile(pending,msg);return}
+      bk.disabled=true;bk.style.opacity=".6";
+      buildBackup(msg).then(function(f){pending=f;bk.disabled=false;bk.style.opacity="1";bk.textContent="Save backup file";
+        msg("Ready. Tap Save backup file, then choose Save to Files.")})["catch"](function(){bk.disabled=false;bk.style.opacity="1";msg("Couldn't make the backup. Try again.")})});
+    o.querySelector("#kbRs").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;
+      msg("Reading the file…");var r=new FileReader();r.onload=function(){importData(String(r.result),msg)};r.onerror=function(){msg("Couldn't read that file. Try picking it again.")};r.readAsText(f)});
+    o.querySelector("#kbX").addEventListener("click",function(){o.parentNode.removeChild(o)})}
+  function addBackupButton(){
+    var b=document.createElement("button");b.type="button";b.className="pillbtn";b.id="kbBackupBtn";b.textContent="Back up";b.style.color="var(--muted)";
+    b.addEventListener("click",showBackupPanel);
+    var nav=document.querySelector(".topnav"),clk=document.getElementById("kClock");
+    if(nav&&clk)nav.insertBefore(b,clk);else{b.setAttribute("style","position:fixed;left:12px;bottom:10px;z-index:35");document.body.appendChild(b)}}
+  ready.then(function(){if(!needsImport){if(document.body)addBackupButton();else document.addEventListener("DOMContentLoaded",addBackupButton)}});
+
   /* ---- The board asks for these by name ---- */
   var caps={db:db,assets:assets};
   window.claude={use:function(name){return Promise.resolve(caps[name]||null)}};
