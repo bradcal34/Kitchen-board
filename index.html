@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kitchen"><meta name="theme-color" content="#0A0D12"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><script src="shim.js"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kitchen"><meta name="theme-color" content="#07090D"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script><script src="shim.js"></script></head><body>
 <title>Family Kitchen Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -430,22 +430,120 @@ input,select,textarea{background:rgba(255,255,255,.06);border-color:var(--line);
 }
 @media (prefers-reduced-motion:reduce){.side{transition:none!important}}
 
-/* ===== Lite mode for older iPads ===== */
-:root{--glass:#171C24}
-body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),transparent 62%),var(--bg);background-attachment:scroll}
-.panel,.row,.rc,.cook .ings,.cook .stepbox,.rempty,.tabgroup,.qcard,.pillbtn{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.qcard{background:linear-gradient(120deg,rgba(246,185,87,.16),rgba(255,141,166,.06) 55%,#171C24)}
-.row.today{box-shadow:0 0 0 1px rgba(100,174,255,.3)}
-.alarmbar{box-shadow:none}
-@media (orientation:landscape) and (min-width:960px){
-  body.v-board .side{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0E1116}
-  body.v-board form.add{box-shadow:0 0 0 1px var(--line)}
+/* =====================================================================
+   Sleek dark glass — modern look, tuned for an older iPad:
+   layered translucent surfaces over a fixed glow, no live blur.
+   ===================================================================== */
+:root{
+  --bg:#07090D; --panel:#0D1117; --ink:#EEF2F7; --muted:#8E9AAB; --line:rgba(255,255,255,.08);
+  --sky:#5AA9FF; --mint:#5EE6D0; --amber:#F6B957; --rose:#FF8DA6; --violet:#9B78FF; --warn:#FF9F7A;
+  --blue:#5AA9FF; --glass:#0F141B;
+  --surf:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  --edge:inset 0 1px 0 rgba(255,255,255,.07);
+  --grad:linear-gradient(135deg,#5AA9FF,#5EE6D0);
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",sans-serif;
 }
-.show .slide{transition:opacity .6s ease}
+html{background:var(--bg)}
+body{background:
+  radial-gradient(1000px 620px at 6% -14%,rgba(90,169,255,.16),transparent 62%),
+  radial-gradient(900px 600px at 108% 112%,rgba(155,120,255,.13),transparent 60%),
+  radial-gradient(600px 400px at 60% 50%,rgba(94,230,208,.04),transparent 70%),var(--bg);
+  background-attachment:scroll;color:var(--ink);letter-spacing:-.005em}
+
+/* Surfaces */
+.panel,.row,.rc,.cook .ings,.cook .stepbox,.rempty,.qcard,.tm,.od{
+  background:var(--surf),var(--panel);border:1px solid var(--line);border-radius:22px;
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge)}
+.row{border-radius:18px}
+.tm,.od{border-radius:16px}
+.panel{padding:20px 22px}
+.label,.side h2,.kpanel h2{font-family:var(--body);font-size:12px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpanel h2{display:flex}
+
+/* Top bar */
+.topnav{padding-top:12px;margin-bottom:18px;gap:12px}
+.tabgroup{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:999px;padding:5px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge)}
+.tabbtn{color:var(--muted);font-weight:600;font-size:15px;padding:9px 18px;border-radius:999px}
+.tabbtn[aria-selected="true"]{background:var(--grad);color:#06111C;box-shadow:0 6px 18px rgba(90,169,255,.25)}
+.pillbtn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge);font-weight:600}
+.pillbtn b{background:var(--mint);color:#04140F}
+.kbsetbtn{color:var(--muted)}
+.kbsetbtn svg{opacity:.85}
+
+/* Buttons and inputs */
+.btn{background:var(--grad);color:#06111C;border-radius:14px;font-weight:650;letter-spacing:-.01em;box-shadow:0 8px 22px rgba(90,169,255,.18)}
+.btn.ghost{background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#FF8A6A,#FF6B8B);color:#1A0608;box-shadow:none}
+input,select,textarea{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:14px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(90,169,255,.22)}
+
+/* Clock */
+.clock{font-family:var(--display);font-weight:200;font-size:clamp(68px,13.5vh,150px);letter-spacing:-.055em;line-height:.9;
+  background:linear-gradient(180deg,#FFFFFF 30%,#A9CCFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.clock small{font-weight:500;font-size:.22em;letter-spacing:.06em;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:.25em}
+.date{font-family:var(--body);font-size:clamp(13px,1.9vh,16px);font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);margin-top:12px}
+
+/* Weather */
+.temp{font-weight:250;font-size:56px;letter-spacing:-.05em}
+.cond{color:var(--muted);font-size:16px}
+.days{border-top:1px solid var(--line)}
+.day{border-radius:14px}
+.day:first-child{background:rgba(90,169,255,.09)}
+.day b{color:var(--muted);font-weight:600}
+.alert{background:rgba(255,159,122,.1);border:1px solid rgba(255,159,122,.28);color:var(--warn);border-radius:12px}
+
+/* Countdowns */
+.cd{border-top:1px solid var(--line)}
+.cd .n{border:0;color:#fff;font-weight:700;box-shadow:none;background:linear-gradient(135deg,rgba(90,169,255,.5),rgba(155,120,255,.35))}
+.cd:nth-child(2) .n{background:linear-gradient(135deg,rgba(246,185,87,.5),rgba(255,128,90,.32))}
+.cd:nth-child(3) .n{background:linear-gradient(135deg,rgba(94,230,208,.45),rgba(90,169,255,.3))}
+.cd:nth-child(4) .n{background:linear-gradient(135deg,rgba(255,141,166,.48),rgba(155,120,255,.32))}
+
+/* Quote */
+.qcard{background:linear-gradient(115deg,rgba(246,185,87,.16),rgba(255,141,166,.06) 50%,rgba(255,255,255,.02)),var(--panel);border-color:rgba(246,185,87,.24)}
+.qcard .qm{color:var(--amber)}
+#qby{color:var(--amber)}
+
+/* This week */
+.ahead h1,.khead h1{font-weight:700;letter-spacing:-.03em}
+.row.today{border:1px solid transparent;background:linear-gradient(135deg,rgba(90,169,255,.16),rgba(94,230,208,.06)) padding-box,linear-gradient(180deg,var(--panel),var(--panel)) padding-box,var(--grad) border-box;
+  box-shadow:0 10px 30px rgba(90,169,255,.12)}
+.row.today .dname{color:var(--sky)}
+.dname{font-weight:650}
+.ev::before{width:3px;border-radius:3px}
+.chip{border-radius:999px}
+
+/* Side sheet */
+@media (orientation:landscape) and (min-width:960px){
+  body.v-board .side{background:#0A0E13;-webkit-backdrop-filter:none;backdrop-filter:none;border-left:1px solid var(--line)}
+  body.v-board form.add{background:var(--surf),#0D1117;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+}
+
+/* Kitchen + bakery */
+.rc{border-radius:20px}
+.rc .k{color:var(--amber)}
+.cat[aria-pressed="true"]{background:var(--grad);border-color:transparent;color:#06111C}
+.cat{background:rgba(255,255,255,.04);border-color:var(--line)}
+.btn.tbtn{background:linear-gradient(135deg,#F6B957,#FF8A6A);color:#1A0E02}
+.tm.fin{border-color:var(--warn);background:rgba(255,159,122,.1)}
+.alarmbar{background:linear-gradient(135deg,#FF8A6A,#FF6B8B);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+
+/* Photos */
+.show .slide{transition:opacity .8s ease}
 .sinfo{text-shadow:none}
-/* Stand-alone app: no headlines feed, less top padding */
+.sclock{font-weight:200;letter-spacing:-.05em}
+
+/* Phones */
+@media (max-width:700px){
+  .clock{font-size:76px}
+  .panel{padding:16px 18px}
+  .topnav{padding-top:6px}
+}
+
+/* No headlines feed in the family app */
 #openNews,#newsPanel{display:none!important}
-.topnav{padding-top:12px}
+
 </style>
 
 <nav class="topnav" aria-label="Board view">
@@ -491,7 +589,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
         <label class="full">Notes<textarea id="rfNotes" rows="3" placeholder="Tips, substitutions, where it came from"></textarea></label>
         <div class="full photoField" id="rfPhotoWrap"><span class="plabel">Photo</span>
           <div class="prow"><img id="rfPhotoPrev" alt="" hidden><label class="btn ghost filebtn">Take or choose photo<input id="rfPhoto" type="file" accept="image/*"></label><button class="smallbtn red" type="button" id="rfPhotoDel" hidden>Remove photo</button></div>
-          <span class="hint" id="rfPhotoNote" hidden>Only someone with edit access to this board can add photos.</span></div>
+          <span class="hint" id="rfPhotoNote" hidden>Sign in to add photos.</span></div>
         <div class="full actions"><button class="btn" type="submit">Save recipe</button><button class="btn ghost" type="button" id="rfCancel">Cancel</button></div>
         <div class="full msg" id="rfMsg" hidden></div>
       </form>
@@ -593,7 +691,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
 
   <div class="scrim" id="scrim" hidden></div>
   <section class="side" id="side" aria-label="List and headlines">
-    <div class="sheethead"><b>List &amp; headlines</b><button class="btn ghost" type="button" id="sheetClose">Done</button></div>
+    <div class="sheethead"><b>Grocery &amp; to-do</b><button class="btn ghost" type="button" id="sheetClose">Done</button></div>
     <div class="panel" id="listPanel">
       <h2>Grocery &amp; to-do</h2>
       <div class="groc" id="groc"><div class="none">Nothing on the list yet. Add the first item below.</div></div>
@@ -790,7 +888,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
     events.filter(function(e){return e.date<c}).slice(0,20).forEach(function(e){db.collection("events").doc(e.id).delete().catch(function(){})})}
   if(window.claude&&window.claude.use){
     window.claude.use("db").then(function(d){
-      if(!d){$("list").innerHTML='<div class="empty">Storage is unavailable. Close and reopen the app.</div>';return}
+      if(!d){$("list").innerHTML='<div class="empty">Sign in to see the family calendar.</div>';return}
       db=d; var slow=setTimeout(function(){if(!events.length)$("list").innerHTML='<div class="empty">Can\'t reach the calendar yet. Check the Wi-Fi.</div>'},10000);
       var pruned=false;
       db.collection("events").onSnapshot(function(s){if(!s.metadata.fromCache)clearTimeout(slow);
@@ -892,7 +990,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
   function lines(t){return String(t||"").split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean)}
   function inMode(r){return mode==="bakery"?!!r.bakery:!r.bakery}
   var urlMap={};
-  function pic(id){return (window.__kbUrls&&window.__kbUrls[id])||urlMap[id]||"photos/"+encodeURIComponent(id)+".jpg"}
+  function pic(id){return (window.__kbUrls&&window.__kbUrls[id])||urlMap[id]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}
   function renderList(){
     var all=recipes;recipes=all.filter(inMode);
     try{renderList0()}finally{recipes=all}}
@@ -969,7 +1067,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
       c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       URL.revokeObjectURL(u);c.toBlob(function(b){res(b||file)},"image/jpeg",.85)}catch(e){URL.revokeObjectURL(u);res(file)}};
     img.onerror=function(){URL.revokeObjectURL(u);res(file)};img.src=u})}
-  function upErr(e){var c=e&&e.code;return c==="unsupported_type"?"That photo type isn't supported. Try a JPEG or PNG.":c==="too_large"?"That photo is too big.":c==="quota_or_state"?"Photo storage is full. Delete some old photos first.":c==="not_granted"?"Only someone with edit access to this board can add photos.":"Couldn't upload the photo. Check the Wi-Fi and try again."}
+  function upErr(e){var c=e&&e.code;return c==="unsupported_type"?"That photo type isn't supported. Try a JPEG or PNG.":c==="too_large"?"That photo is too big.":c==="quota_or_state"?"Photo storage is full. Delete some old photos first.":c==="not_granted"?"Sign in to add photos.":"Couldn't upload the photo. Check the Wi-Fi and try again."}
   var assetsP=null;
   function getAssets(){if(!assetsP)assetsP=(window.claude&&window.claude.use)?window.claude.use("assets").catch(function(){return null}):Promise.resolve(null);return assetsP}
   /* ---------- Scan a recipe from a photo (Claude reads it) ---------- */
@@ -1253,7 +1351,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
   $("sBack").addEventListener("click",function(){setView("board")});
   function status(t,ms){var s=$("sStatus");s.textContent=t;s.hidden=!t;if(ms)setTimeout(function(){if(s.textContent===t)s.hidden=true},ms)}
   $("sAdd").addEventListener("change",function(){var files=[].slice.call(this.files||[]);this.value="";if(!files.length||!db)return;
-    getAssets().then(function(a){if(!a){status("Only someone with edit access to this board can add photos.",5000);return}
+    getAssets().then(function(a){if(!a){status("Sign in to add photos.",5000);return}
       var done=0,failed=0,lastErr=null;
       (function one(i){if(i>=files.length){status(failed?(done+" added, "+failed+" failed. "+upErr(lastErr)):(done===1?"Photo added":done+" photos added"),4000);return}
         status("Adding photo "+(i+1)+" of "+files.length+"…");
@@ -1275,7 +1373,7 @@ body{background:radial-gradient(1100px 620px at 8% -12%,rgba(100,174,255,.11),tr
   /* ---------- Connect ---------- */
   if(window.claude&&window.claude.use){
     window.claude.use("db").then(function(d){
-      if(!d){$("rList").innerHTML='<div class="rempty">Storage is unavailable. Close and reopen the app.</div>';$("oList").innerHTML='<div class="none">Sign in to see orders.</div>';return}
+      if(!d){$("rList").innerHTML='<div class="rempty">Sign in to see the recipes.</div>';$("oList").innerHTML='<div class="none">Sign in to see orders.</div>';return}
       db=d;
       var slow=setTimeout(function(){if(!loaded)$("rList").innerHTML='<div class="rempty">Can\'t reach the recipe book yet. Check the Wi-Fi.</div>'},10000);
       db.collection("recipes").onSnapshot(function(s){if(!s.metadata.fromCache){clearTimeout(slow)}loaded=true;
