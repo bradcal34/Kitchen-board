@@ -99,19 +99,23 @@
 
   /* ---------- The database the board talks to ---------- */
   var PHOTO_COLLS={recipes:1,photos:1};
+  /* A saved copy that the server confirms unchanged never gets a second callback, so don't make the board wait for one. */
+  function live(s){return {docs:s.docs,size:s.size,empty:s.empty,forEach:function(f){return s.forEach(f)},
+    docChanges:function(){return s.docChanges()},metadata:{fromCache:false,hasPendingWrites:!!(s.metadata&&s.metadata.hasPendingWrites)}}}
   var STAMP={events:1,list:1,orders:1,recipes:1,birthdays:1,photos:1};
   function stamp(d){var u=auth&&auth.currentUser;if(!u||!d||typeof d!=="object")return d;var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});
     if(!o.by)o.by=(u.email||"").toLowerCase();if(!o.byAt)o.byAt=new Date().toISOString();return o}
   function wrapCol(path){var ref=fs.collection(path);
     if(!PHOTO_COLLS[path]&&!STAMP[path])return ref;
     var w=Object.create(ref);
-    ["doc","get","where","orderBy","limit","onSnapshot"].forEach(function(k){w[k]=function(){return ref[k].apply(ref,arguments)}});
+    ["doc","get","where","orderBy","limit"].forEach(function(k){w[k]=function(){return ref[k].apply(ref,arguments)}});
+    w.onSnapshot=function(fn,err){return ref.onSnapshot(function(s){fn(live(s))},err)};
     w.add=function(d){return ref.add(STAMP[path]?stamp(d):d)};
     if(!PHOTO_COLLS[path])return w;
     w.onSnapshot=function(fn,err){var last=null,unsub,stopped=false;
       function deliver(){if(last&&!stopped)try{fn(last)}catch(e){console.error(e)}}
       photoWatchers.push(deliver);
-      photosLoadedP.then(function(){if(stopped)return;unsub=ref.onSnapshot(function(s){last=s;deliver()},err)});
+      photosLoadedP.then(function(){if(stopped)return;unsub=ref.onSnapshot(function(s){last=live(s);deliver()},err)});
       return function(){stopped=true;var i=photoWatchers.indexOf(deliver);if(i>=0)photoWatchers.splice(i,1);if(unsub)unsub()}};
     return w}
   var db={
