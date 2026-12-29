@@ -321,7 +321,7 @@
           return fs.doc("settings/cal").set({lastSync:new Date().toISOString(),count:Object.keys(fresh).length,error:""},{merge:true})}).then(function(){syncing=false;return {count:Object.keys(fresh).length}})})
     })["catch"](function(e){syncing=false;var m=String(e&&e.message||e);fs.doc("settings/cal").set({error:m,lastTry:new Date().toISOString()},{merge:true})["catch"](function(){});return {error:m}})}
   signedIn.then(function(){
-    fs.doc("settings/cal").onSnapshot(function(s){var first=!calCfg.loaded;calCfg=s.exists?s.data():{};calCfg.loaded=true;
+    fs.doc("settings/cal").onSnapshot(function(s){var first=!calCfg.loaded;calCfg=s.exists?s.data():{};calCfg.loaded=true;calReadyRes();
       if(first&&calCfg.url&&(!calCfg.lastSync||Date.now()-new Date(calCfg.lastSync)>15*60*1000))syncCalendar();
       if(window.__kbCalStatus)window.__kbCalStatus()},function(){});
     setInterval(function(){if(calCfg.url&&(!calCfg.lastSync||Date.now()-new Date(calCfg.lastSync)>25*60*1000))syncCalendar()},5*60*1000)});
@@ -384,6 +384,20 @@
     if(nav&&clk)nav.insertBefore(b,clk);else document.body.appendChild(b)}
 
   /* ---------- The board asks for these by name; it waits until someone is signed in ---------- */
-  var caps={db:db,assets:assets};
+  /* ---------- Recipe photo reading through the family relay (/scan) ---------- */
+  var calReadyRes,calReady=new Promise(function(r){calReadyRes=r});
+  function scanUrl(){if(!calCfg.url)return null;try{var u=new URL(calCfg.url);u.pathname="/scan";return u.toString()}catch(e){return null}}
+  function b64(blob){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(",")[1])};fr.onerror=rej;fr.readAsDataURL(blob)})}
+  var sample={
+    limits:function(){return calReady.then(function(){var u=scanUrl();if(!u)return null;
+      return fetch(u).then(function(r){return r.json()}).then(function(j){return j&&j.ready?{images:{maxCount:4}}:null})["catch"](function(){return null})})},
+    json:function(prompt,o){o=o||{};var u=scanUrl();if(!u)return Promise.reject({code:"capability_disabled"});
+      return Promise.all((o.images||[]).map(function(b){return b64(b).then(function(d){return {mime:b.type||"image/jpeg",data:d}})})).then(function(imgs){
+        return fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt,images:imgs}),signal:o.signal})})
+      .then(function(r){return r.json()["catch"](function(){return {}}).then(function(j){if(!r.ok)throw {code:j.code||"upstream"};
+        var t=String(j.text||"").replace(/^```(json)?|```$/g,"").trim();try{return JSON.parse(t)}catch(e){var m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw {code:"bad_reply"}}})},
+      function(e){if(e&&e.name==="AbortError")throw {code:"cancelled"};throw e})}
+  };
+  var caps={db:db,assets:assets,sample:sample};
   window.claude={use:function(name){if(!caps[name])return Promise.resolve(null);return fbReady?signedIn.then(function(){return caps[name]}):new Promise(function(){})}};
 })();
